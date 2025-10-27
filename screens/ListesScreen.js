@@ -80,7 +80,7 @@ const ListesScreen = () => {
                 <Icon name="search" size={20} color={theme.colors.textSecondary} style={styles.searchIcon} />
                 <TextInput
                     style={[styles.searchInput, { color: theme.colors.text }]}
-                    placeholder="Rechercher par nom, prénom, ou matricule"
+                    placeholder="Rechercher..."
                     placeholderTextColor={theme.colors.placeholder}
                     value={searchText}
                     onChangeText={handleSearch}
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     nameText: {
-        fontSize: 18,
+        fontSize: 15,
         fontWeight: 'bold',
     },
     matriculeText: {

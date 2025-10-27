@@ -1,0 +1,32 @@
+-- Script de création de la table pour les utilisateurs/employés
+
+-- DROP TABLE IF EXISTS utilisateur; -- Décommenter si vous devez recréer la table
+
+CREATE TABLE utilisateur (
+-- Clé primaire auto-incrémentée
+utilisateur_id INT NOT NULL AUTO_INCREMENT,
+
+-- Informations d'identification
+matricule VARCHAR(50) UNIQUE NOT NULL, -- Doit être unique pour l'employé
+nom VARCHAR(100) NOT NULL,
+prenom VARCHAR(100) NOT NULL,
+
+-- Détails de contact et personnels
+adresse_mail VARCHAR(255) UNIQUE,
+mot_de_passe_hash VARCHAR(255), -- Utilisé pour le login (devrait être haché)
+numero_tel VARCHAR(20),
+sexe VARCHAR(10),
+date_naissance DATE,
+
+-- Détails de poste et localisation
+poste VARCHAR(100),
+adresse VARCHAR(255),
+ville VARCHAR(100),
+
+-- Timestamps
+date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+date_mise_a_jour TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+PRIMARY KEY (utilisateur_id)
+
+);

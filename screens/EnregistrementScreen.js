@@ -239,7 +239,7 @@ const EnregistrementScreen = () => {
             {loading ? (
               <ActivityIndicator size="small" color="#fff" />
             ) : (
-              <Text style={styles.buttonText}>Enregistrer</Text>
+              <Text style={styles.buttonText}>S'inscrire</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   titre: {
-    fontSize: 26,
+    fontSize: 20,
     fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: 10,
@@ -297,11 +297,11 @@ const styles = StyleSheet.create({
   },
   placeholderText: {
     marginTop: 5,
-    fontSize: 11,
+    fontSize: 10,
   },
   input: {
     width: '100%',
-    height: 50,
+    height: 45,
     borderRadius: 30,
     paddingHorizontal: 15,
     marginBottom: 15,
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    height: 50,
+    height: 45,
     borderRadius: 30,
     marginBottom: 15,
     borderWidth: 1,
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
   },
   button: {
     width: '100%',
-    padding: 15,
+    padding: 12,
     borderRadius: 30,
     marginBottom: 6,
     alignItems: 'center',

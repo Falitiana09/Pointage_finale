@@ -14,7 +14,7 @@ export default function HomeScreen() {
     { name: 'Liste des employés', icon: 'people', screen: 'Listes des employés', color: '#2196f3ff' },
     { name: 'Pointage', icon: 'access-time', screen: 'Pointage', color: '#ff9800ff' }, 
     { name: 'Historique', icon: 'history', screen: 'Historique', color: '#9c27b0ff' }, 
-    { name: 'Statistiques', icon: 'leaderboard', screen: 'Histogramme', color: '#f44336ff' },
+    { name: 'Histogramme', icon: 'leaderboard', screen: 'Histogramme', color: '#f44336ff' },
     { name: 'À propos', icon: 'info', screen: 'Apropos', color: '#00bcd4ff' }, // 'Aide' devient 'À propos'
   ];
 
@@ -24,7 +24,7 @@ export default function HomeScreen() {
       <View style={[styles.header, { backgroundColor: theme.colors.header }]}>
         <View style={styles.leftHeader}>
           {/* Correction: Enlèvement des guillemets autour du style pour de meilleures pratiques */}
-          <Text style={[styles.headerText, {color: theme.colors.text, marginLeft: 10, fontSize: 30}]}>Pointage Ny Havana</Text>
+          <Text style={[styles.headerText, {color: theme.colors.text, marginLeft: 10, fontSize: 20}]}>Pointage Ny Havana</Text>
         </View>
         <TouchableOpacity onPress={() => navigation.navigate('Parametres')}>
           <Icon name="settings" size={35} color='#c4c4c4ff' />

@@ -26,19 +26,6 @@ export default function ParametresScreen() {
             </TouchableOpacity>
           </View>
         </View>
-
-        {/* Fizarana momba ny feo sy vibration */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Sons & Vibrations</Text>
-          <View style={styles.optionRow}>
-            <Text style={[styles.optionLabel, { color: theme.colors.text }]}>Activer les sons</Text>
-            <Switch onValueChange={toggleSound} value={theme.soundEnabled} />
-          </View>
-          <View style={styles.optionRow}>
-            <Text style={[styles.optionLabel, { color: theme.colors.text }]}>Activer les vibrations</Text>
-            <Switch onValueChange={toggleVibration} value={theme.vibrationEnabled} />
-          </View>
-        </View>
       </ScrollView>
     </View>
   );

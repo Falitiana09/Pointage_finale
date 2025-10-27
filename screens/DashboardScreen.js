@@ -11,15 +11,14 @@ import {
   Modal, 
   Dimensions, 
   ScrollView,
-  KeyboardAvoidingView, // NAMPIDIRINA
-  Platform // NAMPIDIRINA
+  KeyboardAvoidingView,
+  Platform 
 } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useTheme } from '../contexts/ThemeContext';
 import { FontAwesome5 } from '@expo/vector-icons';
 
-// CORRECTION: Mampiasa ny adiresy Clever Cloud efa niasa tsara sy HTTPS
 const SERVER_URL = 'https://app-d640882c-5f6c-40be-bdce-71d739b28d12.cleverapps.io';
 const API_URL = `${SERVER_URL}/api`;
 
@@ -40,7 +39,6 @@ const PointageScreen = () => {
   const [tentativesRestantes, setTentativesRestantes] = useState(2);  
   const [messageAlerte, setMessageAlerte] = useState({ titre: '', message: '' });
 
-  // Nouveaux états : pour afficher ou masquer le modal de la photo
   const [isPhotoModalVisible, setIsPhotoModalVisible] = useState(false);
 
   useEffect(() => { 
@@ -81,7 +79,7 @@ const PointageScreen = () => {
     } 
   }, [minuteur, codeGenere, tentativesRestantes]); 
 
-  const gererGenerationCode = async () => { 
+  const gererGenerationCodeEntree = async () => { 
     setChargementGeneration(true); 
     setMessageAlerte({ titre: '', message: '' }); 
      
@@ -98,13 +96,59 @@ const PointageScreen = () => {
         headers: { 
           'Content-Type': 'application/json', 
         }, 
-        body: JSON.stringify({ employeeId: employee.id }), 
+        body: JSON.stringify({ 
+          employeeId: employee.id, 
+          type: 'entree'
+        }), 
       }); 
 
       const data = await response.json(); 
       if (response.ok) { 
         setCodeGenere(data.code); 
-        setMessageAlerte({ titre: 'Notification', message: 'Code généré. Veuillez le saisir ci-dessous.' }); 
+        setMessageAlerte({ titre: 'Notification', message: 'Code d\'entrée généré. Veuillez le saisir ci-dessous.' }); 
+
+        minuteurRef.current = setInterval(() => { 
+            setMinuteur(prevMinuteur => prevMinuteur - 1); 
+        }, 1000); 
+
+      } else { 
+        setMessageAlerte({ titre: 'Erreur', message: data.message }); 
+      } 
+    } catch (error) { 
+      setMessageAlerte({ titre: 'Erreur', message: 'Impossible de se connecter au serveur.' }); 
+      console.error(error); 
+    } finally { 
+      setChargementGeneration(false); 
+    } 
+  }; 
+
+  const gererGenerationCodeSortie = async () => { 
+    setChargementGeneration(true); 
+    setMessageAlerte({ titre: '', message: '' }); 
+     
+    if (minuteurRef.current) { 
+        clearInterval(minuteurRef.current); 
+        minuteurRef.current = null; 
+    } 
+    setMinuteur(15);  
+    setCodeGenere(''); 
+
+    try { 
+      const response = await fetch(`${API_URL}/generate-code`, { 
+        method: 'POST', 
+        headers: { 
+          'Content-Type': 'application/json', 
+        }, 
+        body: JSON.stringify({ 
+          employeeId: employee.id, 
+          type: 'sortie'
+        }), 
+      }); 
+
+      const data = await response.json(); 
+      if (response.ok) { 
+        setCodeGenere(data.code); 
+        setMessageAlerte({ titre: 'Notification', message: 'Code de sortie généré. Veuillez le saisir ci-dessous.' }); 
 
         minuteurRef.current = setInterval(() => { 
             setMinuteur(prevMinuteur => prevMinuteur - 1); 
@@ -197,7 +241,6 @@ const PointageScreen = () => {
     : require('../assets/images/user.png'); 
 
   return ( 
-    // FAMPIDIRANA KeyboardAvoidingView (MAMAHANA NY OLANA CLAVIER)
     <KeyboardAvoidingView 
       style={styles.mainContainer}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
@@ -206,18 +249,15 @@ const PointageScreen = () => {
       <ScrollView contentContainerStyle={[styles.container, { backgroundColor: theme.colors.background }]}>
         <TouchableOpacity
           onPress={() => {
-            // Affiche le modal de la photo s'il y a une photo
             if (employee.photo_url) {
               setIsPhotoModalVisible(true);
             }
           }}
         >
           <Image
-            // Utilisation de la variable `photoSource` définie plus tôt
             source={photoSource}
             style={[
               styles.employeeImage, 
-              // Application du style par défaut s'il n'y a pas de photo
               !employee.photo_url && styles.defaultImageStyle
             ]}
           />
@@ -225,7 +265,7 @@ const PointageScreen = () => {
         
         <Text style={[styles.welcomeText, { color: theme.colors.textSecondary }]}>{employee.prenom}</Text> 
 
-        <View style={[styles.card, { backgroundColor: theme.colors.card, shadowColor: theme.colors.shadow }]}> 
+        <View style={[styles.card, { backgroundColor: theme.colors.card, }]}> 
           <View style={styles.cardHeader}> 
             <Icon name="access-time" size={30} color={theme.colors.textSecondary} /> 
             <Text style={[styles.cardTitle, { color: theme.colors.text }]}>Horaires de travail</Text> 
@@ -234,22 +274,38 @@ const PointageScreen = () => {
           <Text style={[styles.cardText, { color: theme.colors.textSecondary }]}>Après-midi: 14h00 - 18h00</Text> 
         </View> 
 
-        <View style={[styles.card, { backgroundColor: theme.colors.card, shadowColor: theme.colors.shadow }]}> 
+        <View style={[styles.card, { backgroundColor: theme.colors.card, }]}> 
           <View style={styles.cardHeader}> 
             <Icon name="qr-code" size={30} color={theme.colors.textSecondary} /> 
             <Text style={[styles.cardTitle, { color: theme.colors.text }]}>Code de pointage</Text> 
           </View> 
-          <TouchableOpacity 
-            onPress={gererGenerationCode} 
-            style={[styles.button, { backgroundColor: theme.colors.primary }]} 
-            disabled={chargementGeneration} 
-          > 
-            {chargementGeneration ? ( 
-              <ActivityIndicator size="small" color="#fff" /> 
-            ) : ( 
-              <Text style={styles.buttonText}>Générer un code</Text> 
-            )} 
-          </TouchableOpacity> 
+          
+          <View style={styles.buttonsContainer}>
+            <TouchableOpacity 
+              onPress={gererGenerationCodeEntree} 
+              style={[styles.halfButton, { backgroundColor: theme.colors.primary }]} 
+              disabled={chargementGeneration} 
+            > 
+              {chargementGeneration ? ( 
+                <ActivityIndicator size="small" color="#fff" /> 
+              ) : ( 
+                <Text style={styles.buttonText}>Générer code d'entrée</Text> 
+              )} 
+            </TouchableOpacity> 
+            
+            <TouchableOpacity 
+              onPress={gererGenerationCodeSortie} 
+              style={[styles.halfButton, { backgroundColor: '#FF6B35' }]} 
+              disabled={chargementGeneration} 
+            > 
+              {chargementGeneration ? ( 
+                <ActivityIndicator size="small" color="#fff" /> 
+              ) : ( 
+                <Text style={styles.buttonText}>Générer code de sortie</Text> 
+              )} 
+            </TouchableOpacity> 
+          </View>
+          
           {codeGenere !== '' && ( 
             <View style={[styles.codeDisplay, { backgroundColor: theme.colors.inputBackground }]}> 
               <Text style={[styles.codeText, { color: theme.colors.text }]}>{codeGenere}</Text> 
@@ -264,7 +320,7 @@ const PointageScreen = () => {
           <Text style={[styles.infoText, { color: theme.colors.textSecondary }]}>Le code est valide pendant 15 secondes seulement.</Text> 
         </View> 
 
-        <View style={[styles.card, { backgroundColor: theme.colors.card, shadowColor: theme.colors.shadow }]}> 
+        <View style={[styles.card, { backgroundColor: theme.colors.card, }]}> 
           <View style={styles.cardHeader}> 
             <Icon name="check-circle-outline" size={30} color={theme.colors.textSecondary} /> 
             <Text style={[styles.cardTitle, { color: theme.colors.text }]}>Valider la présence</Text> 
@@ -275,7 +331,7 @@ const PointageScreen = () => {
             placeholderTextColor={theme.colors.placeholder} 
             value={code} 
             onChangeText={setCode} 
-            keyboardType="numeric" // Fanampiny: Atao numeric ny keyboard ho an'ny code
+            keyboardType="numeric"
           /> 
           <TouchableOpacity 
             onPress={gererPointage} 
@@ -296,7 +352,6 @@ const PointageScreen = () => {
           )} 
         </View> 
 
-        {/* Modal pour les messages d'alerte */} 
         <Modal 
           animationType="fade" 
           transparent={true} 
@@ -304,7 +359,7 @@ const PointageScreen = () => {
           onRequestClose={() => setEstAlerteVisible(false)} 
         > 
           <View style={[styles.modalCenteredView, { backgroundColor: theme.colors.modalBackground }]}> 
-            <View style={[styles.modalView, { backgroundColor: theme.colors.card, shadowColor: theme.colors.shadow }]}> 
+            <View style={[styles.modalView, { backgroundColor: theme.colors.card,}]}> 
               <Text style={[styles.modalTitle, { color: theme.colors.text }]}>{messageAlerte.titre}</Text> 
               <Text style={[styles.modalMessage, { color: theme.colors.textSecondary }]}>{messageAlerte.message}</Text> 
               <TouchableOpacity 
@@ -320,7 +375,6 @@ const PointageScreen = () => {
           </View> 
         </Modal> 
 
-        {/* NOUVEAU MODAL POUR L'AFFICHAGE DE LA PHOTO EN PLEIN ÉCRAN */}
         <Modal
           animationType="fade"
           transparent={true}
@@ -343,7 +397,7 @@ const PointageScreen = () => {
         </Modal>
 
       </ScrollView> 
-    </KeyboardAvoidingView> // FAMARANANA
+    </KeyboardAvoidingView>
   ); 
 }; 
 
@@ -351,10 +405,10 @@ const { width, height } = Dimensions.get('window');
 
 const styles = StyleSheet.create({ 
   mainContainer: {
-    flex: 1, // Tsy maintsy manana flex: 1 ny KeyboardAvoidingView
+    flex: 1,
   },
   container: { 
-    flexGrow: 1, // fanovana
+    flexGrow: 1,
     padding: 20, 
     alignItems: 'center', 
   }, 
@@ -362,9 +416,9 @@ const styles = StyleSheet.create({
     width: 150, 
     height: 150, 
     borderRadius: 100, 
-    marginBottom: 20, 
-    borderWidth: 3, 
-    borderColor: '#0055ffff', 
+    marginBottom: 15, 
+    borderWidth: 1, 
+    borderColor: '#50c3f8ff', 
   }, 
   defaultImageStyle: { 
     width: 60, 
@@ -373,20 +427,20 @@ const styles = StyleSheet.create({
     resizeMode: 'contain', 
   }, 
   title: { 
-    fontSize: 28, 
+    fontSize: 20, 
     fontWeight: 'bold', 
-    marginBottom: 5, 
+    marginBottom: 0, 
   }, 
   welcomeText: { 
     fontSize: 30, 
-    marginBottom: 20, 
+    marginBottom: 15, 
     fontWeight: 'bold',
   }, 
   card: { 
     width: '100%', 
     padding: 20, 
     borderRadius: 10, 
-    marginBottom: 20, 
+    marginBottom: 15, 
     elevation: 3, 
   }, 
   cardHeader: { 
@@ -403,6 +457,19 @@ const styles = StyleSheet.create({
     fontSize: 14, 
     marginLeft: 34, 
   }, 
+  buttonsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    gap: 10,
+  },
+  halfButton: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
   button: { 
     paddingVertical: 12, 
     paddingHorizontal: 20, 
@@ -455,7 +522,6 @@ const styles = StyleSheet.create({
     fontSize: 14, 
     textAlign: 'center', 
   }, 
-  // Styles pour le modal d'alerte
   modalCenteredView: { 
     flex: 1, 
     justifyContent: 'center', 
@@ -487,7 +553,6 @@ const styles = StyleSheet.create({
     color: '#fff', 
     fontWeight: 'bold', 
   },
-  // Nouveaux styles pour le modal de la photo
   photoModalContainer: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.9)',

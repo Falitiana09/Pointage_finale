@@ -11,7 +11,7 @@ moment.locale('fr');
 const SERVER_URL = 'https://app-d640882c-5f6c-40be-bdce-71d739b28d12.cleverapps.io';
 const API_URL = `${SERVER_URL}/api/`;
 
-const HistoriqueItem = ({ item, onPress }) => {
+const HistoriqueItem = ({ item, onPress, activeList }) => {
   const { theme } = useTheme(); 
   const handlePress = () => {
     if (item.is_present !== undefined) {
@@ -22,14 +22,26 @@ const HistoriqueItem = ({ item, onPress }) => {
   const formattedDate = item.date ? moment(item.date).format('DD MMMM YYYY') : '';
   const formattedTime = item.heure ? moment(item.heure, 'HH:mm:ss').format('HH:mm') : '';
 
-  // Nesorina ny fanoloana API_URL satria ny URL base SERVER_URL ihany no ilaina ho an'ny sary
+  // CORRECTION: Fonction pour déterminer le type de pointage
+  const getTypePointage = () => {
+    if (item.type_pointage === 'entree') return 'Entrée';
+    if (item.type_pointage === 'sortie') return 'Sortie';
+    return 'Pointage'; // Fallback
+  };
+
+  const getTypeColor = () => {
+    if (item.type_pointage === 'entree') return '#4CAF50';
+    if (item.type_pointage === 'sortie') return '#FF6B35';
+    return '#3498DB';
+  };
+
   const photoUrl = item.photo_url ? `${SERVER_URL}${item.photo_url}` : 'https://placehold.co/70x70/E5E7EB/4B5563?text=N/A';
 
   return (
-    <TouchableOpacity onPress={handlePress} style={[styles.itemContainer, { backgroundColor: theme.colors.card, shadowColor: theme.colors.shadow }]}>
+    <TouchableOpacity onPress={handlePress} style={[styles.itemContainer, { backgroundColor: theme.colors.card,}]}>
       <View style={styles.itemHeader}>
         <Image source={{ uri: photoUrl }} style={styles.profileImage} />
-        <View>
+        <View style={styles.employeeInfo}>
           <Text style={[styles.name, { color: theme.colors.text }]}>{`${item.nom} ${item.prenom}`}</Text>
           {item.is_present !== undefined && (
             <Text style={[styles.clickText, { color: theme.colors.textSecondary }]}>
@@ -38,20 +50,45 @@ const HistoriqueItem = ({ item, onPress }) => {
           )}
         </View>
       </View>
-      <View style={styles.details}>
-        {item.date && item.heure ? (
-          <>
+      
+      {/* AFFICHAGE SPÉCIFIQUE POUR CHAQUE LISTE */}
+      {activeList === 'today-presence' || activeList === 'full-presence' ? (
+        // POUR "PRÉSENTS AUJOURD'HUI" ET "HISTORIQUE COMPLET"
+        <View style={styles.detailsVertical}>
+          <View style={styles.detailsRow}>
             <Text style={[styles.date, { color: theme.colors.textSecondary }]}>{`Date: ${formattedDate}`}</Text>
-            <Text style={[styles.time, { color: theme.colors.textSecondary }]}>{`Heure: ${formattedTime}`}</Text>
-          </>
-        ) : item.is_present !== undefined ? (
-          <Text style={[styles.statusText, item.is_present ? styles.statusPresent : styles.statusAbsent]}>
-            {item.is_present ? 'Présent' : 'Absent'}
-          </Text>
-        ) : (
-          <Text style={[styles.statusText, { color: 'gray' }]}>Aucun pointage</Text>
-        )}
-      </View>
+            <Text style={[styles.typePointage, { color: getTypeColor() }]}>{getTypePointage()}</Text>
+          </View>
+          <Text style={[styles.time, { color: theme.colors.textSecondary }]}>{`Heure: ${formattedTime}`}</Text>
+        </View>
+      ) : activeList === 'today-absence' ? (
+        // POUR "ABSENTS" - AUCUN CHANGEMENT
+        <View style={styles.details}>
+          {item.date && item.heure ? (
+            <>
+              <Text style={[styles.date, { color: theme.colors.textSecondary }]}>{`Date: ${formattedDate}`}</Text>
+              <Text style={[styles.time, { color: theme.colors.textSecondary }]}>{`Heure: ${formattedTime}`}</Text>
+            </>
+          ) : item.is_present !== undefined ? (
+            <Text style={[styles.statusText, item.is_present ? styles.statusPresent : styles.statusAbsent]}>
+              {item.is_present ? 'Présent' : 'Absent'}
+            </Text>
+          ) : (
+            <Text style={[styles.statusText, { color: 'gray' }]}>Aucun pointage</Text>
+          )}
+        </View>
+      ) : (
+        // POUR "STATUT" - AFFICHAGE SIMPLE
+        <View style={styles.details}>
+          {item.is_present !== undefined ? (
+            <Text style={[styles.statusText, item.is_present ? styles.statusPresent : styles.statusAbsent]}>
+              {item.is_present ? 'Présent' : 'Absent'}
+            </Text>
+          ) : (
+            <Text style={[styles.statusText, { color: 'gray' }]}>Aucun pointage</Text>
+          )}
+        </View>
+      )}
     </TouchableOpacity>
   );
 };
@@ -72,7 +109,6 @@ export default function HistoriqueScreen() {
     fetchData(activeList);
   }, [activeList]);
   
-  // Nampiasa console.log fa tsy Alert
   const handleAlert = (titre, message) => {
     console.log(`[ALERTE - ${titre}] ${message}`);
   };
@@ -124,13 +160,10 @@ export default function HistoriqueScreen() {
   };
 
   const fetchEmployeeHistory = async (employee) => {
-    // Tsy miantso historique afa-tsy ho an'ireo lisitra mampiseho olona rehetra
     if (activeList !== 'full-presence' && activeList !== 'weekly-status') {
-      if (!employee.is_present) return; // Raha "Absents" dia tsy mila manindry raha tsy présent
+      if (!employee.is_present) return;
     }
     
-    // Alefaso fotsiny ny fangatahana raha toa ka 'weekly-status' na 'full-presence'
-    // Na koa raha manindry item avy amin'ny 'today-presence' izy ka te hijery ny antsipiriany
     if (activeList === 'weekly-status' || activeList === 'full-presence' || (activeList === 'today-presence' && employee.is_present)) {
       try {
         setLoading(true);
@@ -169,10 +202,29 @@ export default function HistoriqueScreen() {
   const renderModalItem = ({ item }) => {
     const formattedDate = item.date ? moment(item.date).format('DD MMMM YYYY') : '';
     const formattedTime = item.heure ? moment(item.heure, 'HH:mm:ss').format('HH:mm') : '';
+    
+    // CORRECTION: Fonction pour déterminer le type de pointage dans le modal
+    const getTypePointage = () => {
+      if (item.type_pointage === 'entree') return 'Entrée';
+      if (item.type_pointage === 'sortie') return 'Sortie';
+      return 'Pointage';
+    };
+
+    const getTypeColor = () => {
+      if (item.type_pointage === 'entree') return '#4CAF50';
+      if (item.type_pointage === 'sortie') return '#FF6B35';
+      return '#3498DB';
+    };
+
     return (
       <View style={[styles.modalItem, { backgroundColor: theme.colors.inputBackground }]}>
-        <Text style={[styles.modalText, { color: theme.colors.text }]}>{`Date: ${formattedDate}`}</Text>
-        <Text style={[styles.modalText, { color: theme.colors.text }]}>{`Heure : ${formattedTime}`}</Text>
+        <View style={styles.modalItemContent}>
+          <View style={styles.modalTextContainer}>
+            <Text style={[styles.modalText, { color: theme.colors.text }]}>{`Date: ${formattedDate}`}</Text>
+            <Text style={[styles.modalTypeText, { color: getTypeColor() }]}>{getTypePointage()}</Text>
+            <Text style={[styles.modalText, { color: theme.colors.text }]}>{`Heure : ${formattedTime}`}</Text>
+          </View>
+        </View>
       </View>
     );
   };
@@ -181,13 +233,11 @@ export default function HistoriqueScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <View style={styles.buttonGrid}>
         <View style={styles.row}>
-          {/* Fanovana ho Pressable ho an'ny effet tsindry (hover/active) */}
           <Pressable
             onPress={() => handleButtonPress('today-presence')}
             style={({ pressed }) => [
               styles.button, 
               { backgroundColor: '#4CAF50' }, 
-              // Ampiana styles.activeButton rehefa ity no voafidy (focus)
               activeList === 'today-presence' && styles.activeButton,
               pressed && styles.buttonPressed
             ]}>
@@ -200,7 +250,6 @@ export default function HistoriqueScreen() {
             style={({ pressed }) => [
               styles.button, 
               { backgroundColor: '#FF5733' }, 
-              // Ampiana styles.activeButton rehefa ity no voafidy (focus)
               activeList === 'today-absence' && styles.activeButton,
               pressed && styles.buttonPressed
             ]}>
@@ -213,7 +262,6 @@ export default function HistoriqueScreen() {
             style={({ pressed }) => [
               styles.button, 
               { backgroundColor: '#3498DB' }, 
-              // Ampiana styles.activeButton rehefa ity no voafidy (focus)
               activeList === 'full-presence' && styles.activeButton,
               pressed && styles.buttonPressed
             ]}>
@@ -226,7 +274,6 @@ export default function HistoriqueScreen() {
             style={({ pressed }) => [
               styles.button, 
               { backgroundColor: '#9B59B6' }, 
-              // Ampiana styles.activeButton rehefa ity no voafidy (focus)
               activeList === 'weekly-status' && styles.activeButton,
               pressed && styles.buttonPressed
             ]}>
@@ -250,6 +297,7 @@ export default function HistoriqueScreen() {
             <HistoriqueItem 
               item={item} 
               onPress={fetchEmployeeHistory} 
+              activeList={activeList}
             />
           )}
           contentContainerStyle={styles.listContent}
@@ -273,14 +321,13 @@ export default function HistoriqueScreen() {
         onRequestClose={() => setModalVisible(false)}
       >
         <View style={[styles.modalOverlay, { backgroundColor: theme.colors.modalBackground }]}>
-          <View style={[styles.modalView, { backgroundColor: theme.colors.card, shadowColor: theme.colors.shadow }]}>
+          <View style={[styles.modalView, { backgroundColor: theme.colors.card,}]}>
             
-            {/* FANAVANANA: Famindrana ilay bokotra X amin'ny zorony ambony havanana */}
             <TouchableOpacity 
               style={styles.modalCloseButton} 
               onPress={() => setModalVisible(false)}
             >
-              <Icon name="close" size={24} color="red" />
+              <Icon name="close" size={24} color="#fff" />
             </TouchableOpacity>
 
             <Text style={[styles.modalTitle, { color: theme.colors.text }]}>
@@ -291,7 +338,7 @@ export default function HistoriqueScreen() {
               data={selectedEmployeeData}
               keyExtractor={(item, index) => item.id ? item.id.toString() : index.toString()}
               renderItem={renderModalItem}
-              contentContainerStyle={styles.modalListContent} // Nampiana style mba hanome padding
+              contentContainerStyle={styles.modalListContent}
               ListEmptyComponent={() => (
                 <Text style={[styles.noDataText, { color: theme.colors.textSecondary, textAlign: 'center' }]}>Aucun historique de pointage.</Text>
               )}
@@ -323,30 +370,27 @@ const styles = StyleSheet.create({
   },
   button: {
     flex: 1,
-    paddingVertical: 17,
+    paddingVertical: 18,
     borderRadius: 100,
     alignItems: 'center',
     justifyContent: 'center',
     marginHorizontal: 4,
     marginVertical: 0,
     elevation: 3,
-    // Nanampy border transparent ho an'ny bokotra rehetra mba tsy hisy CLS rehefa active ny iray
     borderWidth: 2, 
     borderColor: 'transparent',
   },
-  // Style ho an'ny bokotra voafidy (izay mitovy amin'ny focus)
   activeButton: {
     borderColor: 'white',
     borderWidth: 2,
   },
-  // Mbola ampiasaina ho an'ny effet tsindry (pressed/active)
   buttonPressed: {
-    opacity: 0.8, // Manamaizina kely rehefa tsindriana
+    opacity: 0.8,
   },
   buttonText: {
     color: '#fff',
     fontWeight: 'bold',
-    fontSize: 10, // Kely kokoa ny font
+    fontSize: 10,
     marginTop: 5,
     textAlign: 'center',
   },
@@ -361,7 +405,7 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   itemContainer: {
-    padding: 5,
+    padding: 15,
     borderRadius: 10,
     marginBottom: 10,
     elevation: 2,
@@ -370,6 +414,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 10,
+  },
+  employeeInfo: {
+    flex: 1,
   },
   profileImage: {
     width: 70,
@@ -380,12 +427,23 @@ const styles = StyleSheet.create({
     borderColor:'#00bfffff',
   },
   name: {
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: 'bold',
   },
   clickText: {
     fontSize: 12,
     marginTop: 2,
+  },
+  // NOUVEAUX STYLES
+  detailsVertical: {
+    paddingLeft: 0,
+    marginTop: 5,
+  },
+  detailsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 5,
   },
   details: {
     flexDirection: 'row',
@@ -398,6 +456,10 @@ const styles = StyleSheet.create({
   },
   time: {
     fontSize: 14,
+  },
+  typePointage: {
+    fontSize: 14,
+    fontWeight: 'bold',
   },
   statusText: {
     fontSize: 14,
@@ -421,53 +483,60 @@ const styles = StyleSheet.create({
   },
   modalView: {
     margin: 20,
-    borderRadius: 15, // Natao boribory kokoa
-    paddingTop: 40, // Namela toerana ho an'ny bokotra X
+    borderRadius: 15,
+    paddingTop: 40,
     paddingHorizontal: 20,
     paddingBottom: 20,
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
     elevation: 5,
     width: '90%',
     maxHeight: '80%',
   },
   modalTitle: {
-    fontSize: 20,
+    fontSize: 15,
+    marginTop: 20,
     fontWeight: 'bold',
     marginBottom: 15,
     textAlign: 'center',
   },
   modalListContent: {
-    paddingTop: 5, // Fanamorana ny fahitana ny lohateny
+    paddingTop: 5,
   },
   modalItem: {
     borderRadius: 8,
     padding: 15,
-    marginBottom: 10,
+    marginBottom: 8,
     width: '100%',
+  },
+  modalItemContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  modalText: {
-    fontSize: 16,
+  modalTextContainer: {
+    flex: 1,
   },
-  // STYLE VAOVAO HO AN'NY BOKOTRA FANAKATONANA
+  modalText: {
+    fontSize: 14,
+    marginBottom: 2,
+  },
+  modalTypeText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginBottom: 2,
+  },
   modalCloseButton: {
     position: 'absolute',
     top: 10, 
     right: 10, 
     width: 40,
     height: 40,
-    borderRadius: 20, // Natao boribory (antsasaky ny width/height)
-    backgroundColor: 'transparent', // Fiaviana fotsy kely
+    borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: 10, // Mba hivoaka eo ambony
+    zIndex: 10,
     borderWidth: 2,
     borderColor: 'red',
+    backgroundColor: 'red',
     elevation: 5,
   },
 });
